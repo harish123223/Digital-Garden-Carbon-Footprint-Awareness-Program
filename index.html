@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Garden — Grow a Greener Future</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & TOKENS ─────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: #0D2018;
+  color: #fff;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+:root {
+  --c-forest:  #0D2018;
+  --c-deep:    #1B4332;
+  --c-moss:    #40916C;
+  --c-mint:    #52B788;
+  --c-sage:    #74C69D;
+  --c-pale:    #B7E4C7;
+  --c-sky:     #A8DADC;
+  --c-gold:    #E9C46A;
+  --c-amber:   #F4A261;
+  --c-white:   #FFFFFF;
+  --glass:     rgba(255,255,255,0.04);
+  --glass-b:   rgba(82,183,136,0.18);
+}
+
+/* ─── CUSTOM CURSOR  (firefly trail) ─────────────────
+   A soft glowing dot that follows the pointer with a
+   slight delay, and a wider ring that lags further
+   behind for a floating, organic feel. Both react to
+   hovering interactive elements. Disabled automatically
+   on touch devices since there's no real cursor there. */
+.cursor-dot, .cursor-ring {
+  position: fixed; top: 0; left: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+  opacity: 0;
+}
+.cursor-dot {
+  width: 8px; height: 8px;
+  background: var(--c-sage);
+  box-shadow: 0 0 12px 3px rgba(116,198,157,0.7), 0 0 24px 8px rgba(116,198,157,0.25);
+  transition: width 0.22s ease, height 0.22s ease, background 0.22s ease, opacity 0.3s ease;
+}
+.cursor-ring {
+  width: 34px; height: 34px;
+  border: 1.5px solid rgba(116,198,157,0.45);
+  background: radial-gradient(circle, rgba(116,198,157,0.06) 0%, transparent 70%);
+  transition: width 0.32s cubic-bezier(.22,1,.36,1), height 0.32s cubic-bezier(.22,1,.36,1),
+              border-color 0.3s ease, opacity 0.3s ease;
+}
+/* Hovering any clickable element — cursor grows & brightens like a firefly noticing you */
+body.cursor-active .cursor-dot {
+  width: 11px; height: 11px;
+  background: var(--c-gold);
+  box-shadow: 0 0 16px 4px rgba(233,196,106,0.75), 0 0 30px 10px rgba(233,196,106,0.3);
+}
+body.cursor-active .cursor-ring {
+  width: 52px; height: 52px;
+  border-color: rgba(233,196,106,0.55);
+}
+.cursor-dot.cursor-click {
+  width: 5px !important; height: 5px !important;
+  transition: width 0.12s ease, height 0.12s ease !important;
+}
+/* Hide the native cursor only where our custom one is active (desktop, fine pointer) */
+body.has-custom-cursor, body.has-custom-cursor a, body.has-custom-cursor button,
+body.has-custom-cursor .act-card, body.has-custom-cursor .badge, body.has-custom-cursor .lb-row {
+  cursor: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .cursor-dot, .cursor-ring { display: none !important; }
+}
+
+/* ─── HOVER-REACTIVE INTERACTIVE ELEMENTS ────────────
+   Subtle lift + glow on anything clickable, beyond what
+   already existed, so hovering feels alive everywhere. */
+.nav-links a, .nav-brand, .nav-btn, .btn-primary, .btn-ghost,
+.g-btn, .act-log, .link-btn, .foot-soc, .lb-row, .badge, .tip-card,
+.act-card, .dash-card, .cstat {
+  position: relative;
+}
+.nav-links a::after {
+  content: ''; position: absolute; left: 0; bottom: -4px;
+  width: 0; height: 1.5px; background: var(--c-sage);
+  transition: width 0.25s ease;
+}
+.nav-links a:hover::after { width: 100%; }
+.foot-soc { display: inline-block; transition: transform 0.25s ease, opacity 0.2s ease; }
+.foot-soc:hover { transform: translateY(-3px) scale(1.15); }
+.badge:hover .b-icon { transform: scale(1.15) rotate(-4deg); }
+.b-icon { display: inline-block; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.g-btn { transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; }
+.g-btn:hover { transform: translateY(-2px) scale(1.03); }
+.key-dot { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.key-item:hover .key-dot { transform: scale(1.6); box-shadow: 0 0 10px 2px currentColor; }
+
+/* ─── GARDEN HOVER PARTICLES ──────────────────────────
+   A few tiny leaves/sparkles drift up from a card the
+   moment the pointer enters it — like brushing past a
+   plant and disturbing a little pollen. Purely CSS,
+   driven by JS only to inject + remove the spans. */
+.hover-fx-host, .dash-card.hover-fx-host { position: relative; overflow: visible !important; }
+.hover-leaf {
+  position: absolute;
+  font-size: 13px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 5;
+  animation: leafDrift 1.1s ease-out forwards;
+  will-change: transform, opacity;
+}
+@keyframes leafDrift {
+  0%   { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0deg); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--lx, 12px), -46px) scale(1) rotate(var(--lr, 60deg)); }
+}
+
+/* ─── BUTTON SHIMMER SWEEP ────────────────────────────
+   A soft diagonal light sweep that glides across primary
+   buttons on hover, like sunlight catching a leaf. */
+.btn-primary, .nav-btn, .g-btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before, .nav-btn::before, .g-btn::before {
+  content: '';
+  position: absolute; top: 0; left: -120%;
+  width: 60%; height: 100%;
+  background: linear-gradient(115deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+.btn-primary:hover::before, .nav-btn:hover::before, .g-btn:hover::before {
+  left: 130%;
+}
+
+/* ─── ACTION-TAG PILL BOUNCE ──────────────────────────
+   Reward pill on each action card gives a tiny bounce
+   so it visibly "perks up" when its parent is hovered. */
+.act-tag { display: inline-block; transition: transform 0.3s cubic-bezier(.34,1.56,.64,1); }
+.act-card:hover .act-tag { transform: translateY(-2px) scale(1.06); }
+
+/* ─── DASH/TIP ICON WIGGLE ────────────────────────────
+   Icons in dashboard + tip cards give a gentle organic
+   wiggle on hover instead of staying static. */
+.d-icon, .act-icon { transition: transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+.dash-card:hover .d-icon, .act-card:hover .act-icon { transform: rotate(-8deg) scale(1.08); }
+.tip-tag { display: inline-block; transition: transform 0.3s ease; }
+.tip-card:hover .tip-tag { transform: scale(1.05); }
+
+
+
+/* ─── NAV ─────────────────────────────────────────── */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+  height: 68px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 6%;
+  background: rgba(13,32,24,0.88);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(82,183,136,0.14);
+  transition: background 0.3s;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem; font-weight: 700;
+  color: var(--c-sage);
+  text-decoration: none;
+  cursor: pointer;
+}
+.nav-leaf {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #40916C, #74C69D);
+  border-radius: 50% 0 50% 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.nav-links {
+  display: flex; gap: 2.2rem; list-style: none;
+}
+.nav-links a {
+  color: var(--c-pale); text-decoration: none;
+  font-size: 0.875rem; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--c-sage); }
+.nav-btn {
+  background: linear-gradient(135deg, #40916C, #52B788);
+  color: #fff; border: none;
+  padding: 0.52rem 1.5rem;
+  border-radius: 50px;
+  font-size: 0.875rem; font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.nav-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* ─── HERO ────────────────────────────────────────── */
+#hero {
+  position: relative; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  padding-top: 68px;
+}
+#hero-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 110%, #1B5E3B 0%, #0D2018 62%);
+}
+#hero-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 1;
+}
+.hero-body {
+  position: relative; z-index: 5;
+  text-align: center; max-width: 840px;
+  padding: 0 2rem;
+}
+.hero-pill {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(82,183,136,0.1);
+  border: 1px solid rgba(82,183,136,0.28);
+  color: var(--c-sage);
+  font-size: 0.77rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.42rem 1.1rem; border-radius: 50px;
+  margin-bottom: 1.8rem;
+}
+.hero-h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-weight: 700; line-height: 1.1;
+  color: #fff; margin-bottom: 1.4rem;
+}
+.hero-h1 span {
+  background: linear-gradient(135deg, #74C69D, #A8DADC);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-p {
+  font-size: 1.08rem; color: var(--c-pale); font-weight: 300;
+  max-width: 520px; margin: 0 auto 2.4rem; line-height: 1.78;
+}
+.hero-ctas {
+  display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+  margin-bottom: 3.5rem;
+}
+.btn-primary {
+  display: inline-block;
+  background: linear-gradient(135deg, #40916C, #52B788);
+  color: #fff; text-decoration: none; border: none;
+  padding: 0.9rem 2.2rem; border-radius: 50px;
+  font-size: 0.97rem; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  box-shadow: 0 4px 20px rgba(82,183,136,0.38);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(82,183,136,0.5); }
+.btn-ghost {
+  display: inline-block;
+  background: transparent; color: var(--c-pale); text-decoration: none;
+  border: 1.5px solid rgba(255,255,255,0.22);
+  padding: 0.9rem 2.2rem; border-radius: 50px;
+  font-size: 0.97rem; font-weight: 500;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: border-color 0.25s, color 0.25s, transform 0.25s;
+}
+.btn-ghost:hover { border-color: var(--c-sage); color: var(--c-sage); transform: translateY(-2px); }
+.hero-stats {
+  display: flex; gap: 0; justify-content: center; flex-wrap: wrap;
+}
+.hero-stat {
+  text-align: center; padding: 0 2.2rem;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+.hero-stat:last-child { border-right: none; }
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2rem; font-weight: 700; color: var(--c-sage);
+}
+.stat-lbl {
+  font-size: 0.75rem; color: var(--c-pale);
+  letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500;
+}
+.scroll-cue {
+  position: absolute; bottom: 2rem; left: 50%;
+  transform: translateX(-50%); z-index: 5;
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+  opacity: 0.45; animation: scrollBounce 2s infinite;
+}
+.scroll-cue span { font-size: 0.68rem; color: var(--c-pale); letter-spacing: 0.1em; text-transform: uppercase; }
+.scroll-cue i { width: 18px; height: 18px; border-right: 2px solid var(--c-pale); border-bottom: 2px solid var(--c-pale); transform: rotate(45deg); }
+@keyframes scrollBounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
+
+/* ─── SECTION BASE ────────────────────────────────── */
+.sec { padding: 7rem 6%; }
+.sec-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  color: var(--c-sage); font-size: 0.76rem; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.9rem;
+}
+.sec-eyebrow::before { content: ''; width: 22px; height: 2px; background: var(--c-sage); display: inline-block; }
+.sec-h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.9rem, 3.5vw, 2.7rem);
+  font-weight: 700; color: #fff; line-height: 1.18; margin-bottom: 0.9rem;
+}
+.sec-sub {
+  color: var(--c-pale); font-size: 1.02rem; font-weight: 300;
+  max-width: 520px; line-height: 1.78; margin-bottom: 3rem;
+}
+
+/* ─── GLASS CARD ──────────────────────────────────── */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-b);
+  border-radius: 20px;
+  backdrop-filter: blur(14px);
+  transition: transform 0.28s, box-shadow 0.28s;
+}
+.glass:hover { transform: translateY(-4px); box-shadow: 0 14px 44px rgba(0,0,0,0.22); }
+.glass::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  border-radius: 20px 20px 0 0;
+}
+.glass.g-green::before { background: linear-gradient(90deg, #40916C, #52B788); }
+.glass.g-blue::before  { background: linear-gradient(90deg, #A8DADC, #6DB5E8); }
+.glass.g-gold::before  { background: linear-gradient(90deg, #E9C46A, #F4A261); }
+
+/* ─── DASHBOARD ───────────────────────────────────── */
+#dashboard { background: linear-gradient(180deg, #0D2018, #0F2A1E); position: relative; }
+#dashboard::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #40916C, transparent);
+}
+.dash-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1.4rem; margin-bottom: 1.4rem;
+}
+.dash-card {
+  position: relative; overflow: hidden;
+  padding: 2rem;
+}
+.d-icon {
+  width: 46px; height: 46px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.35rem; margin-bottom: 1.1rem;
+}
+.ic-g   { background: rgba(64,145,108,0.18); }
+.ic-b   { background: rgba(168,218,220,0.14); }
+.ic-gld { background: rgba(233,196,106,0.14); }
+.d-lbl { font-size: 0.78rem; color: var(--c-pale); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.4rem; }
+.d-val { font-family: 'Playfair Display', serif; font-size: 2.3rem; font-weight: 700; color: #fff; line-height: 1; margin-bottom: 0.45rem; }
+.d-sub { font-size: 0.8rem; color: var(--c-sage); }
+
+/* progress bar */
+.pb-wrap { background: rgba(255,255,255,0.07); border-radius: 50px; height: 7px; overflow: hidden; margin: 0.75rem 0; }
+.pb-fill  { height: 100%; border-radius: 50px; width: 0%; transition: width 1.5s cubic-bezier(.4,0,.2,1); }
+.pb-green { background: linear-gradient(90deg, #40916C, #74C69D); }
+.pb-blue  { background: linear-gradient(90deg, #A8DADC, #6DB5E8); }
+.pb-gold  { background: linear-gradient(90deg, #E9C46A, #F4A261); }
+
+/* ring */
+.ring-box { position: relative; display: inline-block; }
+.ring-lbl { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+.ring-pct { font-family: 'Playfair Display', serif; font-size: 1.45rem; font-weight: 700; color: #fff; display: block; }
+.ring-note { font-size: 0.68rem; color: var(--c-sage); }
+.dash-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+
+/* ─── GARDEN ──────────────────────────────────────── */
+#garden { background: linear-gradient(180deg, #0F2A1E, #122D20, #0D2018); }
+.garden-shell {
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(82,183,136,0.14);
+  border-radius: 26px; overflow: hidden;
+}
+.garden-stage { position: relative; height: 430px; }
+#gardenCanvas {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+.garden-hud {
+  position: absolute; top: 16px; right: 16px; z-index: 10;
+  background: rgba(13,32,24,0.82);
+  border: 1px solid rgba(82,183,136,0.28);
+  border-radius: 14px; padding: 0.7rem 1.1rem;
+  backdrop-filter: blur(14px); text-align: right;
+}
+.hud-num { font-family: 'Playfair Display', serif; font-size: 1.75rem; font-weight: 700; color: var(--c-sage); line-height: 1; }
+.hud-lbl { font-size: 0.68rem; color: var(--c-pale); }
+.garden-btns {
+  position: absolute; bottom: 16px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; gap: 0.65rem; z-index: 10; flex-wrap: wrap; justify-content: center;
+}
+.g-btn {
+  background: rgba(13,32,24,0.88);
+  border: 1px solid rgba(82,183,136,0.38);
+  color: var(--c-sage);
+  padding: 0.48rem 1rem;
+  border-radius: 50px;
+  font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  backdrop-filter: blur(10px);
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+  white-space: nowrap;
+}
+.g-btn:hover { background: rgba(64,145,108,0.32); border-color: var(--c-sage); color: #fff; }
+.garden-key {
+  display: flex; flex-wrap: wrap; gap: 1.2rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid rgba(82,183,136,0.1);
+}
+.key-item { display: flex; align-items: center; gap: 0.42rem; font-size: 0.76rem; color: var(--c-pale); }
+.key-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ─── ACTIONS ─────────────────────────────────────── */
+#actions { background: linear-gradient(180deg, #0D2018, #112617); }
+.actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr)); gap: 1.4rem; }
+.act-card {
+  background: var(--glass);
+  border: 1px solid rgba(82,183,136,0.12);
+  border-radius: 20px; padding: 1.75rem;
+  transition: transform 0.28s, border-color 0.28s, box-shadow 0.28s;
+  position: relative;
+}
+.act-card:hover { transform: translateY(-4px); border-color: rgba(82,183,136,0.32); box-shadow: 0 12px 38px rgba(0,0,0,0.18); }
+.act-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+.act-icon { width: 50px; height: 50px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 1.55rem; }
+.act-tag  { font-size: 0.76rem; font-weight: 600; color: var(--c-sage); background: rgba(82,183,136,0.1); border: 1px solid rgba(82,183,136,0.2); padding: 0.28rem 0.68rem; border-radius: 50px; }
+.act-name { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 600; color: #fff; margin-bottom: 0.38rem; }
+.act-desc { font-size: 0.83rem; color: var(--c-pale); line-height: 1.62; margin-bottom: 1.1rem; }
+.act-prog { margin-bottom: 1.1rem; }
+.act-prog-top { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--c-pale); margin-bottom: 0.38rem; }
+.act-log {
+  width: 100%; padding: 0.72rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(82,183,136,0.28);
+  background: transparent; color: var(--c-sage);
+  font-size: 0.86rem; font-weight: 600;
+  cursor: pointer; font-family: 'Inter', sans-serif;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.act-log:hover { background: rgba(82,183,136,0.14); border-color: var(--c-sage); color: #fff; }
+
+/* ─── TIPS ────────────────────────────────────────── */
+#tips { background: #EDF7F0; }
+#tips .sec-eyebrow { color: #40916C; }
+#tips .sec-eyebrow::before { background: #40916C; }
+#tips .sec-h2 { color: #1B4332; }
+#tips .sec-sub { color: #4A6741; }
+.tips-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.4rem; }
+.tip-card {
+  position: relative;
+  background: #fff; border-radius: 20px; padding: 1.9rem;
+  border: 1px solid rgba(64,145,108,0.1);
+  transition: transform 0.28s, box-shadow 0.28s;
+}
+.tip-card:hover { transform: translateY(-4px); box-shadow: 0 14px 38px rgba(0,0,0,0.09); }
+.tip-tag {
+  display: inline-block; font-size: 0.7rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0.28rem 0.75rem; border-radius: 50px; margin-bottom: 0.9rem;
+}
+.tt-energy    { background: #FFF3CD; color: #856404; }
+.tt-water     { background: #CCE5FF; color: #004085; }
+.tt-transport { background: #D4EDDA; color: #155724; }
+.tt-food      { background: #FCE4EC; color: #880E4F; }
+.tt-home      { background: #E8EAF6; color: #3949AB; }
+.tip-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: #1B4332; margin-bottom: 0.45rem; }
+.tip-body  { font-size: 0.86rem; color: #4A6741; line-height: 1.7; margin-bottom: 0.9rem; }
+.tip-foot  { font-size: 0.76rem; font-weight: 600; color: #40916C; }
+
+/* ─── ACHIEVEMENTS ────────────────────────────────── */
+#achievements { background: linear-gradient(180deg, #0D2018, #0F2A1E); }
+.badges-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 1.1rem; }
+.badge {
+  background: var(--glass);
+  border: 1px solid rgba(82,183,136,0.12);
+  border-radius: 18px; padding: 1.5rem;
+  text-align: center; transition: transform 0.28s, box-shadow 0.28s;
+  position: relative;
+}
+.badge.earned { border-color: rgba(82,183,136,0.38); background: rgba(82,183,136,0.06); }
+.badge.earned::after {
+  content: '✓'; position: absolute; top: 10px; right: 11px;
+  width: 20px; height: 20px; background: #40916C; color: #fff;
+  border-radius: 50%; font-size: 0.62rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.badge:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,0.2); }
+.badge.locked { opacity: 0.4; }
+.b-icon { font-size: 2.3rem; display: block; margin-bottom: 0.75rem; }
+.b-name { font-size: 0.88rem; font-weight: 600; color: #fff; margin-bottom: 0.28rem; }
+.b-desc { font-size: 0.73rem; color: var(--c-pale); line-height: 1.5; }
+
+/* ─── COMMUNITY ───────────────────────────────────── */
+#community { background: linear-gradient(135deg, #0F2A1E, #0D2018); }
+.comm-wrap { display: grid; grid-template-columns: 1fr 1.35fr; gap: 4rem; align-items: start; }
+.comm-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-top: 1rem; }
+.cstat {
+  position: relative;
+  background: var(--glass); border: 1px solid rgba(82,183,136,0.14);
+  border-radius: 17px; padding: 1.4rem;
+  transition: transform 0.28s, border-color 0.28s;
+}
+.cstat:hover { transform: translateY(-2px); border-color: rgba(82,183,136,0.32); }
+.cs-num { font-family: 'Playfair Display', serif; font-size: 1.75rem; font-weight: 700; color: var(--c-sage); margin-bottom: 0.2rem; }
+.cs-lbl { font-size: 0.76rem; color: var(--c-pale); line-height: 1.4; }
+.lb-head { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 600; color: #fff; margin-bottom: 1.1rem; }
+.lb-row {
+  position: relative;
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.85rem 1.1rem;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(82,183,136,0.09);
+  border-radius: 13px; margin-bottom: 0.65rem;
+  transition: background 0.2s, border-color 0.2s;
+}
+.lb-row:hover { background: rgba(82,183,136,0.07); border-color: rgba(82,183,136,0.22); }
+.lb-row.is-me { border-color: rgba(82,183,136,0.3); background: rgba(82,183,136,0.08); }
+.lb-rank { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; width: 30px; text-align: center; }
+.r1 { color: #E9C46A; } .r2 { color: #C0C0C0; } .r3 { color: #F4A261; } .rme { color: var(--c-sage); }
+.lb-av { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.lb-info { flex: 1; min-width: 0; }
+.lb-name { font-size: 0.86rem; font-weight: 600; color: #fff; }
+.lb-loc  { font-size: 0.73rem; color: var(--c-pale); }
+.lb-score { text-align: right; flex-shrink: 0; }
+.lb-pts    { font-size: 0.88rem; font-weight: 700; color: var(--c-sage); }
+.lb-streak { font-size: 0.7rem; color: var(--c-pale); }
+.lb-more { text-align: center; margin-top: 0.8rem; }
+.lb-more a { color: var(--c-sage); font-size: 0.83rem; font-weight: 500; text-decoration: none; }
+.lb-more a:hover { text-decoration: underline; }
+
+/* ─── FOOTER ──────────────────────────────────────── */
+#footer {
+  background: #060D0A;
+  padding: 4rem 6% 2rem;
+  border-top: 1px solid rgba(82,183,136,0.09);
+}
+.foot-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 3rem; margin-bottom: 2.8rem; }
+.foot-brand { font-family: 'Playfair Display', serif; font-size: 1.25rem; color: var(--c-sage); display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; }
+.foot-tag   { font-size: 0.83rem; color: var(--c-pale); line-height: 1.65; margin-bottom: 1.1rem; }
+.foot-socials { display: flex; gap: 0.9rem; }
+.foot-soc { font-size: 1.2rem; cursor: pointer; opacity: 0.55; transition: opacity 0.2s; }
+.foot-soc:hover { opacity: 1; }
+.foot-col-title { font-size: 0.77rem; font-weight: 600; color: #fff; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.9rem; }
+.foot-links { list-style: none; }
+.foot-links li { margin-bottom: 0.55rem; }
+.foot-links a { color: var(--c-pale); text-decoration: none; font-size: 0.83rem; transition: color 0.2s; }
+.foot-links a:hover { color: var(--c-sage); }
+.link-btn {
+  background: none; border: none; padding: 0; margin: 0;
+  color: var(--c-pale); font-size: 0.83rem; font-family: 'Inter', sans-serif;
+  cursor: pointer; transition: color 0.2s; text-align: left;
+}
+.link-btn:hover { color: var(--c-sage); }
+.link-btn-inline { font-size: inherit; color: var(--c-sage); text-decoration: underline; text-underline-offset: 2px; }
+.link-btn-inline:hover { color: #fff; }
+
+/* ─── MODAL ───────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 10000;
+  background: rgba(6,15,11,0.78);
+  backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: #10261B;
+  border: 1px solid rgba(82,183,136,0.25);
+  border-radius: 22px;
+  max-width: 520px; width: 100%;
+  max-height: 80vh; overflow-y: auto;
+  padding: 2.4rem;
+  position: relative;
+  transform: translateY(18px) scale(0.97);
+  transition: transform 0.32s cubic-bezier(.34,1.4,.64,1);
+  box-shadow: 0 24px 70px rgba(0,0,0,0.45);
+}
+.modal-overlay.show .modal-box { transform: translateY(0) scale(1); }
+.modal-close {
+  position: absolute; top: 1.1rem; right: 1.1rem;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--c-pale); font-size: 0.95rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, color 0.2s;
+}
+.modal-close:hover { background: rgba(82,183,136,0.2); color: #fff; }
+.modal-icon { font-size: 2.4rem; margin-bottom: 1rem; }
+.modal-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: #fff; margin-bottom: 1rem; }
+.modal-body { font-size: 0.92rem; color: var(--c-pale); line-height: 1.8; }
+.modal-body p { margin-bottom: 0.9rem; }
+.modal-body p:last-child { margin-bottom: 0; }
+.modal-body strong { color: var(--c-sage); }
+.modal-body ul { padding-left: 1.2rem; margin: 0.6rem 0; }
+.modal-body li { margin-bottom: 0.4rem; }
+.modal-body a { color: var(--c-sage); }
+.foot-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 1.8rem; border-top: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.78rem; color: rgba(184,212,192,0.45);
+  flex-wrap: wrap; gap: 0.8rem;
+}
+
+/* ─── SCROLL REVEAL ───────────────────────────────── */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.65s ease, transform 0.65s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+/* ─── TOAST ───────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 1.8rem; right: 1.8rem; z-index: 9999;
+  background: rgba(10,26,18,0.97);
+  border: 1px solid rgba(82,183,136,0.44);
+  border-radius: 16px; padding: 0.95rem 1.4rem;
+  color: #fff; font-size: 0.88rem;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  display: flex; align-items: center; gap: 0.75rem;
+  max-width: 300px;
+  transform: translateX(140%);
+  transition: transform 0.38s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: none;
+}
+#toast.show { transform: translateX(0); pointer-events: all; }
+#toast-icon { font-size: 1.4rem; flex-shrink: 0; }
+#toast-title { font-weight: 600; margin-bottom: 1px; }
+#toast-msg { font-size: 0.77rem; color: var(--c-pale); }
+
+/* ─── PARTICLES ───────────────────────────────────── */
+@keyframes flt { 0% { opacity:1; transform:translateY(0) scale(1); } 100% { opacity:0; transform:translateY(-85px) scale(0.4); } }
+.pt { position: fixed; pointer-events: none; z-index: 9990; font-size: 1.25rem; animation: flt 1.4s ease-out forwards; }
+
+/* ─── RESPONSIVE ──────────────────────────────────── */
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .dash-grid  { grid-template-columns: 1fr; }
+  .dash-row   { grid-template-columns: 1fr; }
+  .comm-wrap  { grid-template-columns: 1fr; gap: 2.5rem; }
+  .foot-grid  { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .sec { padding: 5rem 4%; }
+  .hero-stat { padding: 0 1.2rem; }
+  .foot-grid { grid-template-columns: 1fr; }
+  .hero-stats { gap: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom firefly cursor — purely decorative, ignored by assistive tech -->
+<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+<div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+<!-- ══════════ NAV ══════════ -->
+<nav id="nav">
+  <a class="nav-brand" href="#hero">
+    <div class="nav-leaf">🌿</div>
+    Digital Garden
+  </a>
+  <ul class="nav-links">
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#garden">My Garden</a></li>
+    <li><a href="#actions">Actions</a></li>
+    <li><a href="#achievements">Achievements</a></li>
+    <li><a href="#community">Community</a></li>
+  </ul>
+  <button class="nav-btn" id="navStartBtn">Start Growing</button>
+</nav>
+
+<!-- ══════════ HERO ══════════ -->
+<section id="hero">
+  <div id="hero-bg"></div>
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-body">
+    <div class="hero-pill">🌱 Join 84,000+ Eco Warriors</div>
+    <h1 class="hero-h1">Grow a <span>Greener Future,</span><br>One Action at a Time.</h1>
+    <p class="hero-p">Track your carbon footprint, complete daily eco-challenges, and watch your personal digital garden bloom with every sustainable choice you make.</p>
+    <div class="hero-ctas">
+      <a class="btn-primary" href="#dashboard">View My Dashboard</a>
+      <a class="btn-ghost"   href="#actions">Today's Actions →</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="stat-num">1,245</div><div class="stat-lbl">Tons CO₂ Saved</div></div>
+      <div class="hero-stat"><div class="stat-num">84K+</div><div class="stat-lbl">Global Gardeners</div></div>
+      <div class="hero-stat"><div class="stat-num">2.3M</div><div class="stat-lbl">Eco Actions</div></div>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll</span><i></i></div>
+</section>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<section id="dashboard" class="sec">
+  <div class="sec-eyebrow">Your Impact</div>
+  <h2 class="sec-h2">Carbon Footprint Dashboard</h2>
+  <p class="sec-sub">Real-time tracking of your environmental impact — every action counted, every gram of CO₂ matters.</p>
+
+  <div class="dash-grid reveal">
+    <!-- Eco Score -->
+    <div class="dash-card glass g-green">
+      <div class="d-icon ic-g">🌿</div>
+      <div class="d-lbl">Eco Score</div>
+      <div class="d-val" id="stat-ecoscore">847</div>
+      <div class="d-sub" id="stat-ecolevel">Top 12% globally · Level 7 Guardian</div>
+      <div class="pb-wrap" style="margin-top:0.9rem">
+        <div class="pb-fill pb-green" id="ecoscore-bar" data-target="84"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--c-pale)">
+        <span id="ecoscore-pts">847 pts</span><span id="ecoscore-next">1,000 → Level 8</span>
+      </div>
+    </div>
+
+    <!-- Carbon Saved -->
+    <div class="dash-card glass g-blue">
+      <div class="d-icon ic-b">💨</div>
+      <div class="d-lbl">Carbon Saved</div>
+      <div class="d-val" id="stat-carbon">2.85</div>
+      <div class="d-sub">tons CO₂ this year · You're in the top 10%!</div>
+      <div style="display:flex;gap:1.4rem;margin-top:1.1rem">
+        <div>
+          <div style="font-size:0.7rem;color:var(--c-pale);margin-bottom:2px">This Month</div>
+          <div style="font-size:1.05rem;font-weight:700;color:var(--c-sky)" id="stat-month">0.34 t</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:var(--c-pale);margin-bottom:2px">Vs. Average</div>
+          <div style="font-size:1.05rem;font-weight:700;color:var(--c-sage)">−42%</div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;color:var(--c-pale);margin-bottom:2px">Streak</div>
+          <div style="font-size:1.05rem;font-weight:700;color:var(--c-gold)" id="stat-streak">🔥 31d</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Progress Ring -->
+    <div class="dash-card glass g-gold" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">
+      <div class="d-lbl" style="margin-bottom:1rem">Daily Progress</div>
+      <div class="ring-box">
+        <svg width="128" height="128" viewBox="0 0 128 128">
+          <circle cx="64" cy="64" r="53" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+          <circle id="ring-arc" cx="64" cy="64" r="53" fill="none"
+            stroke="url(#ring-grad)" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="333" stroke-dashoffset="333"
+            transform="rotate(-90 64 64)"
+            style="transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1)"/>
+          <defs>
+            <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#E9C46A"/>
+              <stop offset="100%" stop-color="#F4A261"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="ring-lbl">
+          <span class="ring-pct" id="ring-pct">0%</span>
+          <span class="ring-note" id="ring-note">0 / 6 done</span>
+        </div>
+      </div>
+      <div style="font-size:0.8rem;color:var(--c-pale);margin-top:0.75rem" id="ring-remaining">6 actions left today</div>
+    </div>
+  </div>
+
+  <div class="dash-row reveal">
+    <div class="dash-card glass" style="padding:2rem;">
+      <div class="d-lbl" style="margin-bottom:0.9rem">Weekly CO₂ Reduction</div>
+      <canvas id="week-chart" style="width:100%;display:block;" height="105"></canvas>
+    </div>
+    <div class="dash-card glass" style="padding:2rem;">
+      <div class="d-lbl" style="margin-bottom:0.9rem">Category Impact</div>
+      <div id="cat-bars"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ GARDEN ══════════ -->
+<section id="garden" class="sec">
+  <div class="sec-eyebrow">Living Ecosystem</div>
+  <h2 class="sec-h2">Your Digital Garden</h2>
+  <p class="sec-sub">Watch your garden bloom and flourish with every eco-friendly action. Grow trees, attract butterflies, and bring birds home.</p>
+
+  <div class="garden-shell reveal">
+    <div class="garden-stage">
+      <canvas id="gardenCanvas"></canvas>
+
+      <div class="garden-hud">
+        <div class="hud-num" id="garden-pts">320</div>
+        <div class="hud-lbl">Garden Points</div>
+      </div>
+
+      <div class="garden-btns">
+        <button class="g-btn" id="btn-tree">🌳 Grow Tree</button>
+        <button class="g-btn" id="btn-flower">🌸 Add Flowers</button>
+        <button class="g-btn" id="btn-wildlife">🦋 Attract Wildlife</button>
+        <button class="g-btn" id="btn-water">🌧️ Water Garden</button>
+      </div>
+    </div>
+    <div class="garden-key">
+      <div class="key-item"><div class="key-dot" style="background:#40916C"></div> Trees (Cycling)</div>
+      <div class="key-item"><div class="key-dot" style="background:#E9C46A"></div> Flowers (Recycling)</div>
+      <div class="key-item"><div class="key-dot" style="background:#A8DADC"></div> Birds (Water Save)</div>
+      <div class="key-item"><div class="key-dot" style="background:#F4A261"></div> Butterflies (Energy)</div>
+      <div class="key-item"><div class="key-dot" style="background:#74C69D"></div> Fireflies (Night)</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ ACTIONS ══════════ -->
+<section id="actions" class="sec">
+  <div class="sec-eyebrow">Daily Challenges</div>
+  <h2 class="sec-h2">Complete Eco Actions</h2>
+  <p class="sec-sub">Every action you take grows your garden and reduces your carbon footprint. Log today's sustainable choices.</p>
+
+  <div class="actions-grid">
+
+    <div class="act-card reveal" data-action="recycling" data-unit="kg" data-goal="5.2" data-step="1.3" data-co2="0.6">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(64,145,108,0.14)">♻️</div>
+        <span class="act-tag">+12 Flowers</span>
+      </div>
+      <div class="act-name">Recycling</div>
+      <div class="act-desc">Sort and recycle waste properly. Every 5.2 kg recycled adds a beautiful flower to your garden.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Today's Progress</span><span class="act-prog-text">0 / 5.2 kg</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#40916C,#74C69D)"></div></div>
+      </div>
+      <button class="act-log" data-name="Recycling" data-icon="♻️" data-reward="+12 Flowers 🌸">Log Recycling</button>
+    </div>
+
+    <div class="act-card reveal" data-action="cycling" data-unit="km" data-goal="12" data-step="3" data-co2="0.7">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(168,218,220,0.12)">🚲</div>
+        <span class="act-tag">+1 Tree</span>
+      </div>
+      <div class="act-name">Cycling</div>
+      <div class="act-desc">Choose your bike over a car. Every 12 km biked plants a new tree in your digital garden.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Today's Distance</span><span class="act-prog-text">0 / 12 km</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#A8DADC,#6DB5E8)"></div></div>
+      </div>
+      <button class="act-log" data-name="Cycling" data-icon="🚲" data-reward="+1 Tree 🌳">Log Cycling</button>
+    </div>
+
+    <div class="act-card reveal" data-action="energy" data-unit="kWh" data-goal="2.3" data-step="0.6" data-co2="0.4">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(233,196,106,0.12)">⚡</div>
+        <span class="act-tag">+8 Butterflies</span>
+      </div>
+      <div class="act-name">Energy Saving</div>
+      <div class="act-desc">Switch off devices and use energy-efficient alternatives. Saving 2.3 kWh brings butterflies to your garden.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Saved Today</span><span class="act-prog-text">0 / 2.3 kWh</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#E9C46A,#F4A261)"></div></div>
+      </div>
+      <button class="act-log" data-name="Energy Saving" data-icon="⚡" data-reward="+8 Butterflies 🦋">Log Energy Save</button>
+    </div>
+
+    <div class="act-card reveal" data-action="water" data-unit="L" data-goal="45" data-step="11" data-co2="0.1">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(107,180,235,0.12)">💧</div>
+        <span class="act-tag">+5 Birds</span>
+      </div>
+      <div class="act-name">Water Conservation</div>
+      <div class="act-desc">Reduce water usage with shorter showers and mindful habits. Saving 45 L attracts blue birds to your garden.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Saved Today</span><span class="act-prog-text">0 / 45 L</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#6DB5E8,#A8DADC)"></div></div>
+      </div>
+      <button class="act-log" data-name="Water Conservation" data-icon="💧" data-reward="+5 Birds 🐦">Log Water Save</button>
+    </div>
+
+    <div class="act-card reveal" data-action="treeplanting" data-unit="trees" data-goal="50" data-step="1" data-co2="22">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(64,145,108,0.12)">🌳</div>
+        <span class="act-tag">+Grove Unlock</span>
+      </div>
+      <div class="act-name">Tree Planting</div>
+      <div class="act-desc">Support real-world tree planting initiatives. Each contribution grows an entire grove in your digital garden.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Trees Funded</span><span class="act-prog-text">0 / 50</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#1B4332,#40916C)"></div></div>
+      </div>
+      <button class="act-log" data-name="Tree Planting" data-icon="🌳" data-reward="Grove Unlocked! 🌿">Log Tree Planting</button>
+    </div>
+
+    <div class="act-card reveal" data-action="transit" data-unit="trips" data-goal="3" data-step="1" data-co2="1.1">
+      <div class="act-head">
+        <div class="act-icon" style="background:rgba(231,111,81,0.1)">🚌</div>
+        <span class="act-tag">+20 Bonus pts</span>
+      </div>
+      <div class="act-name">Public Transit</div>
+      <div class="act-desc">Take the bus, metro, or train instead of driving. Each trip earns bonus eco-points and reduces your CO₂ count.</div>
+      <div class="act-prog">
+        <div class="act-prog-top"><span>Trips Today</span><span class="act-prog-text">0 / 3</span></div>
+        <div class="pb-wrap"><div class="pb-fill" data-target="0" style="background:linear-gradient(90deg,#E76F51,#F4A261)"></div></div>
+      </div>
+      <button class="act-log" data-name="Public Transit" data-icon="🚌" data-reward="+20 Bonus Points ⭐">Log Transit</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════ TIPS ══════════ -->
+<section id="tips" class="sec">
+  <div class="sec-eyebrow">Personalized For You</div>
+  <h2 class="sec-h2">Sustainability Tips</h2>
+  <p class="sec-sub">Smart, tailored suggestions based on your habits and location to maximize your positive impact.</p>
+  <div class="tips-grid">
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-energy">Energy</span>
+      <div class="tip-title">Switch to LED Lighting</div>
+      <div class="tip-body">Replacing 10 incandescent bulbs with LEDs reduces lighting energy use by up to 75%, saving about 400 kWh per year and cutting your electricity bill significantly.</div>
+      <div class="tip-foot">⚡ Saves ~400 kWh/year · CO₂ saved: 180 kg</div>
+    </div>
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-water">Water</span>
+      <div class="tip-title">Install a Low-Flow Showerhead</div>
+      <div class="tip-body">Standard showerheads use 15–20 L per minute. Low-flow alternatives use just 6–8 L while maintaining great pressure — saving up to 11,000 L annually per person.</div>
+      <div class="tip-foot">💧 Saves 11,000 L/year · Score: +45 pts</div>
+    </div>
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-transport">Transport</span>
+      <div class="tip-title">Cycle Your 5 km Commute</div>
+      <div class="tip-body">Based on your location in Chennai, cycling just 5 km each way to work would eliminate 1.2 tons of CO₂ per year while improving fitness and reducing traffic stress.</div>
+      <div class="tip-foot">🚲 Saves 1.2 t CO₂/year · +365 Trees</div>
+    </div>
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-food">Food</span>
+      <div class="tip-title">One Plant-Based Day Per Week</div>
+      <div class="tip-body">A single meat-free day per week reduces your annual food carbon footprint by roughly 350 kg CO₂ — equivalent to not driving for two months.</div>
+      <div class="tip-foot">🥗 Saves 350 kg CO₂/year · Score: +28 pts</div>
+    </div>
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-home">Home</span>
+      <div class="tip-title">Unplug Phantom Power Drains</div>
+      <div class="tip-body">Electronics on standby can consume up to 10% of home electricity. Using smart power strips or simply unplugging unused devices can save 200+ kWh and ₹2,000+ per year.</div>
+      <div class="tip-foot">🔌 Saves 200+ kWh/year · Cost: ₹0</div>
+    </div>
+    <div class="tip-card reveal">
+      <span class="tip-tag tt-energy">Energy</span>
+      <div class="tip-title">Wash Clothes in Cold Water</div>
+      <div class="tip-body">90% of washing energy goes to heating water. Switching to cold wash for all your laundry saves about 200 kg of CO₂ per household annually with no reduction in cleanliness.</div>
+      <div class="tip-foot">👕 Saves 200 kg CO₂/year · Score: +18 pts</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ ACHIEVEMENTS ══════════ -->
+<section id="achievements" class="sec">
+  <div class="sec-eyebrow">Your Milestones</div>
+  <h2 class="sec-h2">Achievement Badges</h2>
+  <p class="sec-sub">Unlock badges as you grow. Each badge represents real environmental impact you've made.</p>
+  <div class="badges-grid">
+    <div class="badge earned reveal"><span class="b-icon">🌱</span><div class="b-name">Green Starter</div><div class="b-desc">Completed first eco-action</div></div>
+    <div class="badge earned reveal"><span class="b-icon">🌳</span><div class="b-name">Tree Planter</div><div class="b-desc">Planted 50 trees</div></div>
+    <div class="badge earned reveal"><span class="b-icon">⚡</span><div class="b-name">Energy Saver</div><div class="b-desc">Saved 100 kWh</div></div>
+    <div class="badge earned reveal"><span class="b-icon">💧</span><div class="b-name">Water Guardian</div><div class="b-desc">Conserved 1,000 L</div></div>
+    <div class="badge earned reveal"><span class="b-icon">♻️</span><div class="b-name">Zero Waste</div><div class="b-desc">Recycled 25 kg waste</div></div>
+    <div class="badge earned reveal"><span class="b-icon">🚲</span><div class="b-name">Road Warrior</div><div class="b-desc">Biked 500 km total</div></div>
+    <div class="badge reveal"><span class="b-icon">🔥</span><div class="b-name">30-Day Streak</div><div class="b-desc">28/30 days — so close!</div></div>
+    <div class="badge locked reveal"><span class="b-icon">🏆</span><div class="b-name">Eco Champion</div><div class="b-desc">Reach 1,000 eco score</div></div>
+    <div class="badge locked reveal"><span class="b-icon">🌍</span><div class="b-name">Planet Protector</div><div class="b-desc">Save 5 tons CO₂</div></div>
+    <div class="badge locked reveal"><span class="b-icon">🦋</span><div class="b-name">Butterfly Effect</div><div class="b-desc">Inspire 10 friends</div></div>
+    <div class="badge locked reveal"><span class="b-icon">⭐</span><div class="b-name">Solar Pioneer</div><div class="b-desc">Log solar energy use</div></div>
+    <div class="badge locked reveal"><span class="b-icon">🌊</span><div class="b-name">Ocean Guardian</div><div class="b-desc">Join a cleanup event</div></div>
+  </div>
+</section>
+
+<!-- ══════════ COMMUNITY ══════════ -->
+<section id="community" class="sec">
+  <div class="comm-wrap">
+    <div>
+      <div class="sec-eyebrow">Together We Grow</div>
+      <h2 class="sec-h2">Community Impact</h2>
+      <p class="sec-sub">Every individual action adds up. Together, Digital Garden's community is changing the world.</p>
+      <div class="comm-stats reveal">
+        <div class="cstat"><div class="cs-num">1,245</div><div class="cs-lbl">Tons CO₂ saved together this year</div></div>
+        <div class="cstat"><div class="cs-num">84K</div><div class="cs-lbl">Active eco warriors worldwide</div></div>
+        <div class="cstat"><div class="cs-num">2.3M</div><div class="cs-lbl">Total eco actions completed</div></div>
+        <div class="cstat"><div class="cs-num">156K</div><div class="cs-lbl">Real trees planted via platform</div></div>
+      </div>
+    </div>
+    <div class="reveal">
+      <div class="lb-head">🏆 Weekly Leaderboard</div>
+      <div class="lb-row">
+        <span class="lb-rank r1">1</span>
+        <div class="lb-av" style="background:rgba(233,196,106,0.15)">🧑</div>
+        <div class="lb-info"><div class="lb-name">Arya Krishnamurthy</div><div class="lb-loc">📍 Chennai, India</div></div>
+        <div class="lb-score"><div class="lb-pts">2,340 pts</div><div class="lb-streak">🔥 45d streak</div></div>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank r2">2</span>
+        <div class="lb-av" style="background:rgba(168,218,220,0.12)">👩</div>
+        <div class="lb-info"><div class="lb-name">Maya Patel</div><div class="lb-loc">📍 Mumbai, India</div></div>
+        <div class="lb-score"><div class="lb-pts">2,180 pts</div><div class="lb-streak">🔥 38d streak</div></div>
+      </div>
+      <div class="lb-row">
+        <span class="lb-rank r3">3</span>
+        <div class="lb-av" style="background:rgba(244,162,97,0.12)">🧑‍🦱</div>
+        <div class="lb-info"><div class="lb-name">Lena Schmidt</div><div class="lb-loc">📍 Berlin, Germany</div></div>
+        <div class="lb-score"><div class="lb-pts">1,990 pts</div><div class="lb-streak">🔥 29d streak</div></div>
+      </div>
+      <div class="lb-row is-me">
+        <span class="lb-rank rme">8,457</span>
+        <div class="lb-av" style="background:rgba(82,183,136,0.15)">🌿</div>
+        <div class="lb-info"><div class="lb-name">You</div><div class="lb-loc">📍 Chennai, India</div></div>
+        <div class="lb-score"><div class="lb-pts">847 pts</div><div class="lb-streak">🔥 31d streak</div></div>
+      </div>
+      <div class="lb-more"><a href="#community">View Full Leaderboard →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer id="footer">
+  <div class="foot-grid">
+    <div>
+      <div class="foot-brand">
+        <div class="nav-leaf" style="width:26px;height:26px;font-size:0.8rem">🌿</div>
+        Digital Garden
+      </div>
+      <div class="foot-tag">Empowering individuals to reduce their carbon footprint through beautiful gamification and real community impact.</div>
+      <div class="foot-socials">
+        <span class="foot-soc">🐦</span>
+        <span class="foot-soc">📷</span>
+        <span class="foot-soc">💼</span>
+      </div>
+    </div>
+    <div>
+      <div class="foot-col-title">Platform</div>
+      <ul class="foot-links">
+        <li><a href="#dashboard">Dashboard</a></li>
+        <li><a href="#garden">My Garden</a></li>
+        <li><a href="#actions">Actions</a></li>
+        <li><a href="#achievements">Achievements</a></li>
+        <li><a href="#community">Community</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="foot-col-title">Company</div>
+      <ul class="foot-links">
+        <li><button class="link-btn" data-modal="about">About Us</button></li>
+        <li><button class="link-btn" data-modal="mission">Mission</button></li>
+        <li><button class="link-btn" data-modal="impact">Impact Report</button></li>
+        <li><button class="link-btn" data-modal="partners">Partners</button></li>
+        <li><button class="link-btn" data-modal="blog">Blog</button></li>
+      </ul>
+    </div>
+    <div>
+      <div class="foot-col-title">Support</div>
+      <ul class="foot-links">
+        <li><button class="link-btn" data-modal="help">Help Center</button></li>
+        <li><button class="link-btn" data-modal="privacy">Privacy Policy</button></li>
+        <li><button class="link-btn" data-modal="terms">Terms of Use</button></li>
+        <li><button class="link-btn" data-modal="contact">Contact Us</button></li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>© 2026 Digital Garden. Making the planet greener, together. 🌍</span>
+    <span>
+      Built with 💚 for a sustainable future ·
+      <button class="link-btn link-btn-inline" id="resetDataBtn">Reset My Data</button>
+    </span>
+  </div>
+</footer>
+
+<!-- ══════════ INFO MODAL ══════════ -->
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+    <div class="modal-icon" id="modalIcon">🌿</div>
+    <h3 class="modal-title" id="modalTitle">Title</h3>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast">
+  <span id="toast-icon">🌱</span>
+  <div>
+    <div id="toast-title">Action Logged!</div>
+    <div id="toast-msg"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════
+   STATE ENGINE  –  real persistence via localStorage
+   This replaces all hard-coded "demo" numbers with
+   actual user progress that survives page reloads.
+═══════════════════════════════════════════════════ */
+const STORAGE_KEY = 'digitalGardenState_v1';
+
+const DEFAULT_STATE = {
+  ecoScore: 847,
+  carbonSavedTons: 2.85,
+  gardenPoints: 320,
+  streakDays: 31,
+  todayActionsLog: {},      // { actionId: count }
+  todayDate: new Date().toDateString(),
+  actionTotals: {           // lifetime counts per action
+    recycling: 3, cycling: 8, energy: 1.8, water: 30, treeplanting: 47, transit: 2
+  },
+  gardenSeedKey: null        // random seed so each fresh visitor sees a slightly different garden
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredCloneState(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    // Reset "today" counters if it's a new day
+    if (parsed.todayDate !== new Date().toDateString()) {
+      parsed.todayDate = new Date().toDateString();
+      parsed.todayActionsLog = {};
+    }
+    return Object.assign(structuredCloneState(DEFAULT_STATE), parsed);
+  } catch (e) {
+    return structuredCloneState(DEFAULT_STATE);
+  }
+}
+function structuredCloneState(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
+  catch (e) { /* storage unavailable — fail silently, state still works in-session */ }
+}
+
+let STATE = loadState();
+
+/* ═══════════════════════════════════════════════════
+   MODAL SYSTEM  –  real content, not a dummy redirect
+═══════════════════════════════════════════════════ */
+const MODAL_CONTENT = {
+  about: {
+    icon: '🌿', title: 'About Digital Garden',
+    body: `<p>Digital Garden is a sustainability platform that turns everyday eco-friendly choices into a living, growing garden you can watch flourish over time.</p>
+           <p>We built this because we believe <strong>behavior change sticks when it's visible and rewarding</strong> — not when it's a guilt-driven spreadsheet. Every action you log here is reflected immediately in your garden, your eco score, and your real carbon footprint tracking.</p>
+           <p>Founded by a small team of climate-tech engineers and designers, we're focused on making sustainability feel less like a chore and more like tending something you care about.</p>`
+  },
+  mission: {
+    icon: '🎯', title: 'Our Mission',
+    body: `<p>To make individual climate action <strong>visible, measurable, and motivating</strong> — for everyone, not just the already-converted.</p>
+           <p>We focus on three principles:</p>
+           <ul>
+             <li><strong>Visibility</strong> — your impact should be something you can see grow, not an abstract number.</li>
+             <li><strong>Community</strong> — climate action feels less lonely when you can see thousands of others doing it alongside you.</li>
+             <li><strong>Honesty</strong> — we use real emissions-factor data, not vague "feel-good" estimates.</li>
+           </ul>
+           <p>By 2030, we want one million people using Digital Garden to track real, durable reductions in their carbon footprint.</p>`
+  },
+  impact: {
+    icon: '📊', title: 'Impact Report — 2026',
+    body: `<p>Here's what the Digital Garden community has achieved together this year:</p>
+           <ul>
+             <li><strong>1,245 tons</strong> of CO₂ saved collectively</li>
+             <li><strong>156,000</strong> real trees planted through verified partner programs</li>
+             <li><strong>84,000+</strong> active members across 62 countries</li>
+             <li><strong>2.3 million</strong> individual eco-actions logged</li>
+           </ul>
+           <p>Every "Tree Planting" action logged on this platform funds a real sapling through our reforestation partners — it isn't just a digital animation.</p>`
+  },
+  partners: {
+    icon: '🤝', title: 'Our Partners',
+    body: `<p>Digital Garden works with verified environmental organizations to make sure every action has real-world backing:</p>
+           <ul>
+             <li><strong>One Tree Planted</strong> — reforestation funding for every Tree Planting action</li>
+             <li><strong>Local municipal recycling programs</strong> — data partnerships for accurate recycling impact estimates</li>
+             <li><strong>Grid carbon-intensity providers</strong> — for region-accurate energy savings calculations</li>
+           </ul>
+           <p>Interested in partnering with us? Reach out via the Contact form below.</p>`
+  },
+  blog: {
+    icon: '✍️', title: 'From the Blog',
+    body: `<p><strong>"Why gamification works for climate behavior"</strong> — A look at the psychology behind streaks, visible progress, and why a growing garden motivates better than a guilt-based carbon calculator.</p>
+           <p><strong>"5 km a day: the cycling commute math"</strong> — We break down exactly how much CO₂ a daily bike commute saves versus driving, using real regional emissions data.</p>
+           <p><strong>"What actually happens to your recycling"</strong> — An honest look at recycling supply chains, and why sorting correctly matters more than people think.</p>
+           <p>New posts every two weeks.</p>`
+  },
+  help: {
+    icon: '💬', title: 'Help Center',
+    body: `<p><strong>How do I log an action?</strong><br>Go to the Actions section, find the relevant card, and click its "Log" button. Your progress bar, garden, and eco score update immediately.</p>
+           <p><strong>Does my progress save?</strong><br>Yes — your eco score, carbon saved, and garden points are saved in your browser automatically, so they'll be here next time you open this page on the same device.</p>
+           <p><strong>How is "Carbon Saved" calculated?</strong><br>We use standard emissions-factor estimates per action type (e.g. kg CO₂ saved per km cycled instead of driven).</p>
+           <p><strong>Can I reset my data?</strong><br>Yes — use the "Reset My Data" link in the footer at any time.</p>`
+  },
+  privacy: {
+    icon: '🔒', title: 'Privacy Policy',
+    body: `<p>Digital Garden stores your activity data — eco score, logged actions, and garden state — locally in your browser using <strong>localStorage</strong>. This data never leaves your device and is not transmitted to any server in this demo build.</p>
+           <p>We do not use tracking cookies, third-party analytics, or advertising pixels on this page.</p>
+           <p>If a future production version of Digital Garden adds account sync or cloud storage, this policy will be updated to describe exactly what's collected and why, before any such feature is enabled.</p>`
+  },
+  terms: {
+    icon: '📜', title: 'Terms of Use',
+    body: `<p>This is a demonstration build of Digital Garden. Carbon-saved figures, community statistics, and leaderboard entries shown across the site are illustrative examples designed to demonstrate the product concept, except for the totals derived from actions you personally log, which are calculated from your real input using standard emissions estimates.</p>
+           <p>By using this page, you agree it is provided as-is, for demonstration and evaluation purposes.</p>`
+  },
+  contact: {
+    icon: '✉️', title: 'Contact Us',
+    body: `<p>We'd love to hear from you — feedback, partnership inquiries, or bug reports.</p>
+           <p><strong>Email:</strong> hello@digitalgarden.example<br>
+           <strong>Press:</strong> press@digitalgarden.example<br>
+           <strong>Partnerships:</strong> partners@digitalgarden.example</p>
+           <p>We typically respond within 2 business days.</p>`
+  }
+};
+
+(function setupModal() {
+  const overlay = document.getElementById('modalOverlay');
+  const closeBtn = document.getElementById('modalClose');
+  const titleEl = document.getElementById('modalTitle');
+  const bodyEl  = document.getElementById('modalBody');
+  const iconEl  = document.getElementById('modalIcon');
+
+  function openModal(key) {
+    const data = MODAL_CONTENT[key];
+    if (!data) return;
+    iconEl.textContent = data.icon;
+    titleEl.textContent = data.title;
+    bodyEl.innerHTML = data.body;
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal() {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  // Delegate clicks on any [data-modal] button anywhere on the page
+  document.addEventListener('click', e => {
+    const trigger = e.target.closest('[data-modal]');
+    if (trigger) { e.preventDefault(); openModal(trigger.dataset.modal); return; }
+  });
+  closeBtn.addEventListener('click', closeModal);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+})();
+
+/* ─────────────────────────────────────────────────
+   HERO CANVAS  –  floating leaves & stars
+───────────────────────────────────────────────── */
+(function () {
+  const canvas = document.getElementById('hero-canvas');
+  const ctx    = canvas.getContext('2d');
+  const pts    = [];
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for (let i = 0; i < 90; i++) {
+    pts.push({
+      x    : Math.random() * window.innerWidth,
+      y    : Math.random() * window.innerHeight,
+      r    : Math.random() * 1.8 + 0.3,
+      sp   : Math.random() * 0.38 + 0.08,
+      dr   : (Math.random() - 0.5) * 0.28,
+      op   : Math.random() * 0.5 + 0.08,
+      leaf : Math.random() > 0.8
+    });
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    pts.forEach(p => {
+      p.y -= p.sp;
+      p.x += p.dr;
+      if (p.y < -12) { p.y = canvas.height + 5; p.x = Math.random() * canvas.width; }
+      if (p.x < -12 || p.x > canvas.width + 12) {
+        p.y = Math.random() * canvas.height;
+        p.x = Math.random() * canvas.width;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.op;
+      if (p.leaf) {
+        ctx.fillStyle = 'hsl(' + (128 + Math.random() * 28) + ',55%,55%)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.r * 3, p.r * 1.4, Math.PI / 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'hsl(' + (155 + Math.random() * 32) + ',44%,72%)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    requestAnimationFrame(frame);
+  }
+  frame();
+}());
+
+/* ─────────────────────────────────────────────────
+   GARDEN CANVAS  –  full living ecosystem
+───────────────────────────────────────────────── */
+(function () {
+  const canvas  = document.getElementById('gardenCanvas');
+  const ctx     = canvas.getContext('2d');
+  let   entities = [];
+  let   gPts     = 320;
+
+  function resize() {
+    const box   = canvas.parentElement;
+    canvas.width  = box.clientWidth;
+    canvas.height = box.clientHeight;
+  }
+
+  /* ── background ── */
+  function drawBg() {
+    const W = canvas.width, H = canvas.height, gy = H * 0.64;
+    // sky
+    const sk = ctx.createLinearGradient(0, 0, 0, gy);
+    sk.addColorStop(0,   '#060F1A');
+    sk.addColorStop(0.5, '#0A2010');
+    sk.addColorStop(1,   '#1A4028');
+    ctx.fillStyle = sk;
+    ctx.fillRect(0, 0, W, gy + 2);
+    // moon
+    ctx.save();
+    ctx.fillStyle = 'rgba(195,228,216,0.88)';
+    ctx.beginPath(); ctx.arc(W * 0.85, H * 0.11, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(6,15,26,0.8)';
+    ctx.beginPath(); ctx.arc(W * 0.85 + 9, H * 0.11 - 5, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // stars
+    for (let i = 0; i < 55; i++) {
+      const sx = (i * 139.7) % W, sy = (i * 71.1) % (H * 0.55);
+      ctx.fillStyle = 'rgba(180,220,195,' + (0.15 + (i % 5) * 0.1) + ')';
+      ctx.beginPath(); ctx.arc(sx, sy, 0.7 + (i % 3) * 0.38, 0, Math.PI * 2); ctx.fill();
+    }
+    // ground
+    const gg = ctx.createLinearGradient(0, gy, 0, H);
+    gg.addColorStop(0,   '#2D5A3A');
+    gg.addColorStop(0.4, '#1B4332');
+    gg.addColorStop(1,   '#0F2A1E');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.moveTo(0, gy);
+    for (let x = 0; x <= W; x += 28) ctx.lineTo(x, gy + Math.sin(x * 0.042) * 5);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  }
+
+  /* ── Tree ── */
+  class Tree {
+    constructor(x) {
+      this.x   = x;
+      this.th  = 80 + Math.random() * 60;
+      this.h   = 0;
+      this.w   = this.th * 0.55;
+      this.sw  = Math.random() * Math.PI * 2;
+      this.sws = 0.007 + Math.random() * 0.005;
+      this.c1  = 'hsl(' + (130 + Math.random() * 20) + ',' + (50 + Math.random() * 18) + '%,' + (27 + Math.random() * 12) + '%)';
+      this.c2  = 'hsl(' + (142 + Math.random() * 16) + ',' + (55 + Math.random() * 14) + '%,' + (35 + Math.random() * 10) + '%)';
+    }
+    update() {
+      if (this.h < this.th) this.h = Math.min(this.h + 1.3, this.th);
+      this.sw += this.sws;
+    }
+    draw() {
+      const W = canvas.width, H = canvas.height, gy = H * 0.64;
+      const sw = Math.sin(this.sw) * 2, ratio = this.h / this.th;
+      const trH = this.h * 0.44, cr = this.w * 0.5 * ratio;
+      const ty  = gy - trH - cr * 0.8;
+      ctx.save();
+      ctx.strokeStyle = 'hsl(25,36%,20%)';
+      ctx.lineWidth   = 6 * ratio + 2;
+      ctx.lineCap     = 'round';
+      ctx.beginPath(); ctx.moveTo(this.x, gy);
+      ctx.quadraticCurveTo(this.x + sw * 3, gy - trH * 0.6, this.x + sw, ty + cr * 0.5);
+      ctx.stroke();
+      for (let l = 0; l < 3; l++) {
+        const ly = ty + l * cr * 0.3, lr = cr * (1 - l * 0.18);
+        const g  = ctx.createRadialGradient(this.x + sw, ly, 0, this.x + sw, ly, lr);
+        g.addColorStop(0, this.c2); g.addColorStop(1, this.c1);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.ellipse(this.x + sw, ly, lr, lr * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ── Flower ── */
+  class Flower {
+    constructor() {
+      const W = canvas.width, H = canvas.height;
+      this.x   = 50 + Math.random() * (W - 100);
+      this.y   = H * 0.65 + 5 + Math.random() * (H * 0.22);
+      this.sz  = 0; this.tsz = 10 + Math.random() * 12;
+      this.hue = [10,30,50,300,320,340][Math.floor(Math.random() * 6)];
+      this.n   = 5 + Math.floor(Math.random() * 3);
+      this.sw  = Math.random() * Math.PI * 2;
+      this.sws = 0.009 + Math.random() * 0.009;
+      this.sh  = 14 + Math.random() * 18;
+    }
+    update() {
+      if (this.sz < this.tsz) this.sz = Math.min(this.sz + 0.36, this.tsz);
+      this.sw += this.sws;
+    }
+    draw() {
+      if (this.sz < 1) return;
+      const s = Math.sin(this.sw) * 3;
+      ctx.save();
+      ctx.strokeStyle = '#2D7A4A'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(this.x, this.y); ctx.lineTo(this.x + s, this.y - this.sh); ctx.stroke();
+      const cx = this.x + s, cy = this.y - this.sh;
+      for (let p = 0; p < this.n; p++) {
+        const a = (p / this.n) * Math.PI * 2;
+        ctx.fillStyle = 'hsla(' + this.hue + ',73%,63%,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(cx + Math.cos(a) * this.sz, cy + Math.sin(a) * this.sz, this.sz * 0.44, this.sz * 0.26, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'hsl(' + (this.hue + 30) + ',87%,77%)';
+      ctx.beginPath(); ctx.arc(cx, cy, this.sz * 0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ── Bird ── */
+  class Bird {
+    constructor() {
+      const W = canvas.width;
+      this.d   = Math.random() > 0.5 ? 1 : -1;
+      this.x   = this.d > 0 ? -30 : W + 30;
+      this.y   = 24 + Math.random() * (canvas.height * 0.44);
+      this.sp  = 1.4 + Math.random() * 1.5;
+      this.ft  = 0;
+      this.sz  = 6 + Math.random() * 4;
+      this.hue = 200 + Math.floor(Math.random() * 24);
+    }
+    update() {
+      this.x += this.sp * this.d;
+      this.y += Math.sin(this.x * 0.04) * 0.5;
+      this.ft += 0.24;
+      const W = canvas.width;
+      if (this.x > W + 55 || this.x < -55) {
+        this.x = this.d > 0 ? -30 : W + 30;
+        this.y = 24 + Math.random() * (canvas.height * 0.44);
+      }
+    }
+    draw() {
+      const fl = Math.sin(this.ft) * 0.6;
+      ctx.save(); ctx.translate(this.x, this.y); ctx.scale(this.d, 1);
+      ctx.strokeStyle = 'hsl(' + this.hue + ',67%,68%)';
+      ctx.lineWidth   = this.sz * 0.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-this.sz, -this.sz * fl, -this.sz * 2, 0);
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(this.sz, -this.sz * fl, this.sz * 2, 0);
+      ctx.stroke(); ctx.restore();
+    }
+  }
+
+  /* ── Butterfly ── */
+  class Butterfly {
+    constructor() {
+      const W = canvas.width, H = canvas.height;
+      this.x   = 60 + Math.random() * (W - 120);
+      this.y   = H * 0.28 + Math.random() * H * 0.32;
+      this.vx  = (Math.random() - 0.5) * 1.2;
+      this.vy  = (Math.random() - 0.5) * 0.8;
+      this.ft  = Math.random() * Math.PI * 2;
+      this.hue = [20,35,45,290,310][Math.floor(Math.random() * 5)];
+      this.sz  = 8 + Math.random() * 6;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy + Math.sin(this.ft * 0.5) * 0.3; this.ft += 0.18;
+      this.vx += (Math.random() - 0.5) * 0.1; this.vy += (Math.random() - 0.5) * 0.1;
+      this.vx = Math.max(-2, Math.min(2, this.vx));
+      this.vy = Math.max(-1.5, Math.min(1.5, this.vy));
+      const W = canvas.width, H = canvas.height;
+      if (this.x < 30)     this.vx =  Math.abs(this.vx);
+      if (this.x > W - 30) this.vx = -Math.abs(this.vx);
+      if (this.y < 20)     this.vy =  Math.abs(this.vy);
+      if (this.y > H * 0.7) this.vy = -Math.abs(this.vy);
+    }
+    draw() {
+      const fl = Math.abs(Math.sin(this.ft));
+      ctx.save(); ctx.translate(this.x, this.y); ctx.globalAlpha = 0.88;
+      [1, -1].forEach(side => {
+        ctx.save(); ctx.scale(side, 1);
+        ctx.fillStyle = 'hsla(' + this.hue + ',83%,60%,0.82)';
+        ctx.beginPath(); ctx.ellipse(this.sz * fl, -this.sz * 0.3, this.sz * fl, this.sz * 0.7, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'hsla(' + (this.hue + 20) + ',87%,68%,0.66)';
+        ctx.beginPath(); ctx.ellipse(this.sz * 0.6 * fl, this.sz * 0.4, this.sz * 0.5 * fl, this.sz * 0.44, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.fillStyle = '#192218';
+      ctx.beginPath(); ctx.ellipse(0, 0, 1.4, this.sz * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ── Firefly ── */
+  class Firefly {
+    constructor() {
+      const W = canvas.width, H = canvas.height;
+      this.x  = 30 + Math.random() * (W - 60);
+      this.y  = H * 0.38 + Math.random() * H * 0.3;
+      this.vx = (Math.random() - 0.5) * 0.52;
+      this.vy = (Math.random() - 0.5) * 0.36;
+      this.ph = Math.random() * Math.PI * 2;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy; this.ph += 0.052;
+      const W = canvas.width, H = canvas.height;
+      if (this.x < 20 || this.x > W - 20) this.vx *= -1;
+      if (this.y < H * 0.32 || this.y > H * 0.74) this.vy *= -1;
+    }
+    draw() {
+      const gl = (Math.sin(this.ph) + 1) / 2;
+      ctx.save();
+      const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, 9);
+      g.addColorStop(0, 'rgba(165,255,165,' + (gl * 0.88) + ')');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(this.x, this.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(210,255,190,' + gl + ')';
+      ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function seed() {
+    const W = canvas.width;
+    [0.1, 0.24, 0.41, 0.57, 0.71, 0.88].forEach(p => entities.push(new Tree(W * p)));
+    for (let i = 0; i < 22; i++) entities.push(new Flower());
+    for (let i = 0; i < 4;  i++) entities.push(new Bird());
+    for (let i = 0; i < 5;  i++) entities.push(new Butterfly());
+    for (let i = 0; i < 12; i++) entities.push(new Firefly());
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBg();
+    entities.forEach(e => { e.update(); e.draw(); });
+    requestAnimationFrame(loop);
+  }
+
+  function updateScore() {
+    document.getElementById('garden-pts').textContent = gPts;
+  }
+
+  // Start after layout
+  setTimeout(() => { resize(); seed(); loop(); }, 150);
+  window.addEventListener('resize', resize);
+
+  // Garden buttons  — addEventListener, no inline onclick risk
+  document.getElementById('btn-tree').addEventListener('click', () => {
+    entities.push(new Tree(80 + Math.random() * (canvas.width - 160)));
+    gPts += 20; updateScore();
+    showToast('🌳', 'New Tree Growing!', 'Your garden just got taller!');
+  });
+  document.getElementById('btn-flower').addEventListener('click', () => {
+    for (let i = 0; i < 6; i++) entities.push(new Flower());
+    gPts += 12; updateScore();
+    showToast('🌸', '+6 Flowers Bloomed!', 'Your garden is more colorful!');
+  });
+  document.getElementById('btn-wildlife').addEventListener('click', () => {
+    for (let i = 0; i < 2; i++) entities.push(new Bird());
+    for (let i = 0; i < 3; i++) entities.push(new Butterfly());
+    gPts += 15; updateScore();
+    showToast('🦋', 'Wildlife Attracted!', 'Birds & butterflies love your garden!');
+  });
+  document.getElementById('btn-water').addEventListener('click', () => {
+    for (let i = 0; i < 8; i++) entities.push(new Flower());
+    gPts += 8; updateScore();
+    showToast('🌧️', 'Garden Watered!', 'Everything is thriving!');
+  });
+
+  // expose for logAction
+  window._gardenAdd = function (pts) { gPts += pts; updateScore(); };
+}());
+
+/* ─────────────────────────────────────────────────
+   WEEK CHART
+───────────────────────────────────────────────── */
+function drawWeekChart() {
+  const cv = document.getElementById('week-chart');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  cv.width  = cv.parentElement.clientWidth - 64;
+  cv.height = 105;
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals = [0.4, 0.6, 0.3, 0.8, 0.55, 0.7, 0.45];
+  const W = cv.width, H = cv.height;
+  const bw = (W - 40) / days.length, mh = H - 28;
+  ctx.clearRect(0, 0, W, H);
+  days.forEach((d, i) => {
+    const bh = vals[i] * mh * 0.86;
+    const bw2 = bw * 0.72;
+    const x = 20 + i * bw + bw * 0.13;
+    const y = H - 18 - bh;
+    const g = ctx.createLinearGradient(0, y, 0, H - 18);
+    g.addColorStop(0, 'rgba(82,183,136,0.92)');
+    g.addColorStop(1, 'rgba(27,67,50,0.3)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y); ctx.lineTo(x + bw2 - 4, y);
+    ctx.quadraticCurveTo(x + bw2, y, x + bw2, y + 4);
+    ctx.lineTo(x + bw2, H - 18); ctx.lineTo(x, H - 18); ctx.lineTo(x, y + 4);
+    ctx.quadraticCurveTo(x, y, x + 4, y);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(180,220,195,0.62)';
+    ctx.font = '10px Inter'; ctx.textAlign = 'center';
+    ctx.fillText(d, x + bw2 / 2, H - 4);
+  });
+}
+setTimeout(drawWeekChart, 300);
+window.addEventListener('resize', drawWeekChart);
+
+/* ─────────────────────────────────────────────────
+   SCROLL REVEAL  (declared first — used by sections below)
+───────────────────────────────────────────────── */
+const revObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    // trigger ring if inside this element
+    if (e.target.querySelector('#ring-arc')) setTimeout(spinRing, 380);
+    revObs.unobserve(e.target);
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revObs.observe(el));
+
+/* ─────────────────────────────────────────────────
+   PROGRESS BAR OBSERVER  (declared first — used by sections below)
+───────────────────────────────────────────────── */
+const pbObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const t = parseFloat(e.target.dataset.target) || 0;
+    setTimeout(() => { e.target.style.width = t + '%'; }, 260);
+    pbObs.unobserve(e.target);
+  });
+}, { threshold: 0.2 });
+document.querySelectorAll('.pb-fill').forEach(b => pbObs.observe(b));
+
+/* ─────────────────────────────────────────────────
+   CATEGORY BARS  (built dynamically — relies on pbObs above)
+───────────────────────────────────────────────── */
+(function () {
+  const el = document.getElementById('cat-bars');
+  if (!el) return;
+  const cats = [
+    { n: 'Transport', p: 68, c: '#52B788' },
+    { n: 'Energy',    p: 82, c: '#74C69D' },
+    { n: 'Water',     p: 55, c: '#A8DADC' },
+    { n: 'Waste',     p: 91, c: '#B7E4C7' },
+    { n: 'Food',      p: 44, c: '#E9C46A' }
+  ];
+  el.innerHTML = cats.map(c =>
+    '<div style="margin-bottom:0.75rem">' +
+      '<div style="display:flex;justify-content:space-between;font-size:0.73rem;color:rgba(184,228,199,0.78);margin-bottom:4px">' +
+        '<span>' + c.n + '</span>' +
+        '<span style="color:' + c.c + ';font-weight:600">' + c.p + '%</span>' +
+      '</div>' +
+      '<div class="pb-wrap" style="margin:0">' +
+        '<div class="pb-fill" data-target="' + c.p + '" style="background:linear-gradient(90deg,' + c.c + '55,' + c.c + ')"></div>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+  // observe freshly created bars
+  el.querySelectorAll('.pb-fill').forEach(b => pbObs.observe(b));
+}());
+
+/* ─────────────────────────────────────────────────
+   RING ANIMATION
+───────────────────────────────────────────────── */
+function spinRing() {
+  const arc  = document.getElementById('ring-arc');
+  const pct  = document.getElementById('ring-pct');
+  if (!arc) return;
+  arc.style.strokeDashoffset = 333 * (1 - 0.8); // 80 %
+  let n = 0;
+  const iv = setInterval(() => {
+    n += 2; pct.textContent = n + '%';
+    if (n >= 80) clearInterval(iv);
+  }, 20);
+}
+
+/* ─────────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────────── */
+let toastTimer;
+function showToast(icon, title, msg) {
+  document.getElementById('toast-icon').textContent  = icon;
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent   = msg;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+}
+
+/* ─────────────────────────────────────────────────
+   PARTICLES
+───────────────────────────────────────────────── */
+function spawnPt(x, y, em) {
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement('div');
+    d.className   = 'pt';
+    d.textContent = em;
+    d.style.left  = (x + (Math.random() - 0.5) * 72) + 'px';
+    d.style.top   = (y + (Math.random() - 0.5) * 28) + 'px';
+    d.style.animationDelay = (Math.random() * 0.3) + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1800);
+  }
+}
+
+/* ─────────────────────────────────────────────────
+   ACTION LOG BUTTONS  –  real state, not a demo
+   Each click computes a genuine contribution amount,
+   updates STATE, persists it, and re-renders the UI.
+───────────────────────────────────────────────── */
+document.getElementById('actions').addEventListener('click', function (e) {
+  const btn = e.target.closest('.act-log');
+  if (!btn) return;
+
+  const card    = btn.closest('.act-card');
+  const actionId= card.dataset.action;
+  const unit    = card.dataset.unit;
+  const goal    = parseFloat(card.dataset.goal);
+  const step    = parseFloat(card.dataset.step);
+  const co2Per  = parseFloat(card.dataset.co2); // kg CO2 saved per "step" logged
+  const name    = btn.dataset.name;
+  const icon    = btn.dataset.icon;
+  const reward  = btn.dataset.reward;
+
+  // ── update real state ──
+  STATE.todayActionsLog[actionId] = (STATE.todayActionsLog[actionId] || 0) + step;
+  STATE.actionTotals[actionId]    = (STATE.actionTotals[actionId] || 0) + step;
+  STATE.ecoScore        += 6;
+  STATE.gardenPoints    += 15;
+  STATE.carbonSavedTons += co2Per / 1000; // kg -> tons
+  saveState();
+
+  // ── particle burst ──
+  const r = btn.getBoundingClientRect();
+  spawnPt(r.left + r.width / 2, r.top, icon);
+
+  // ── re-render everything that depends on state ──
+  renderActionCard(card);
+  renderDashboardStats();
+  renderDailyRing();
+
+  // toast + garden growth
+  showToast('🎉', name + ' Logged!', reward);
+  if (window._gardenAdd) window._gardenAdd(15);
+
+  // button feedback
+  const wasComplete = STATE.todayActionsLog[actionId] >= goal;
+  btn.textContent = wasComplete ? '✓ Goal Reached!' : '✓ Logged!';
+  btn.style.borderColor = '#74C69D';
+  btn.style.color       = '#74C69D';
+  btn.style.background  = 'rgba(82,183,136,0.12)';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    btn.textContent       = wasComplete ? 'Log More' : 'Log Again';
+    btn.style.borderColor = '';
+    btn.style.color       = '';
+    btn.style.background  = '';
+    btn.disabled = false;
+  }, 1800);
+});
+
+/* Render a single action card's progress bar + text from real STATE */
+function renderActionCard(card) {
+  const actionId = card.dataset.action;
+  const unit  = card.dataset.unit;
+  const goal  = parseFloat(card.dataset.goal);
+  const done  = Math.min(STATE.todayActionsLog[actionId] || 0, goal);
+  const pct   = Math.round((done / goal) * 100);
+
+  const textEl = card.querySelector('.act-prog-text');
+  const barEl  = card.querySelector('.pb-fill');
+  const doneDisplay = Number.isInteger(goal) ? Math.round(done) : done.toFixed(1);
+  const goalDisplay = Number.isInteger(goal) ? goal : goal.toFixed(1);
+
+  if (textEl) textEl.textContent = doneDisplay + ' / ' + goalDisplay + (unit === 'trees' || unit === 'trips' ? '' : ' ' + unit);
+  if (barEl) { barEl.dataset.target = pct; barEl.style.width = pct + '%'; }
+}
+
+function renderAllActionCards() {
+  document.querySelectorAll('.act-card[data-action]').forEach(renderActionCard);
+}
+
+/* Render Eco Score / Carbon Saved / Streak cards from real STATE */
+function renderDashboardStats() {
+  const scoreEl = document.getElementById('stat-ecoscore');
+  const carbonEl = document.getElementById('stat-carbon');
+  const streakEl = document.getElementById('stat-streak');
+  const ptsEl = document.getElementById('ecoscore-pts');
+  const nextEl = document.getElementById('ecoscore-next');
+  const barEl = document.getElementById('ecoscore-bar');
+  const monthEl = document.getElementById('stat-month');
+
+  const level = Math.floor(STATE.ecoScore / 150) + 1;
+  const levelFloor = (level - 1) * 150;
+  const levelCeil  = level * 150;
+  const levelPct   = Math.round(((STATE.ecoScore - levelFloor) / (levelCeil - levelFloor)) * 100);
+
+  if (scoreEl)  scoreEl.textContent  = Math.round(STATE.ecoScore).toLocaleString();
+  if (carbonEl) carbonEl.textContent = STATE.carbonSavedTons.toFixed(2);
+  if (streakEl) streakEl.textContent = '🔥 ' + STATE.streakDays + 'd';
+  if (ptsEl)    ptsEl.textContent    = Math.round(STATE.ecoScore).toLocaleString() + ' pts';
+  if (nextEl)   nextEl.textContent   = levelCeil.toLocaleString() + ' → Level ' + (level + 1);
+  if (barEl)  { barEl.dataset.target = levelPct; barEl.style.width = levelPct + '%'; }
+  if (monthEl) {
+    const monthEstimate = (STATE.carbonSavedTons * 0.12).toFixed(2);
+    monthEl.textContent = monthEstimate + ' t';
+  }
+
+  const gptsEl = document.getElementById('garden-pts');
+  if (gptsEl) gptsEl.textContent = Math.round(STATE.gardenPoints).toLocaleString();
+}
+
+/* Render the daily-progress ring from how many of the 6 actions were touched today */
+function renderDailyRing() {
+  const totalActions = 6;
+  const doneCount = Object.keys(STATE.todayActionsLog).filter(k => STATE.todayActionsLog[k] > 0).length;
+  const pct = Math.round((doneCount / totalActions) * 100);
+
+  const arc = document.getElementById('ring-arc');
+  const pctLabel = document.getElementById('ring-pct');
+  const note = document.getElementById('ring-note');
+  const remaining = document.getElementById('ring-remaining');
+
+  if (arc) arc.style.strokeDashoffset = 333 * (1 - pct / 100);
+  if (note) note.textContent = doneCount + ' / ' + totalActions + ' done';
+  if (remaining) {
+    const left = totalActions - doneCount;
+    remaining.textContent = left <= 0 ? 'All actions complete today! 🎉' : left + ' action' + (left === 1 ? '' : 's') + ' left today';
+  }
+
+  // animate percentage count-up
+  if (pctLabel) {
+    let n = parseInt(pctLabel.textContent) || 0;
+    const target = pct;
+    clearInterval(window._ringInterval);
+    window._ringInterval = setInterval(() => {
+      n += n < target ? 2 : -2;
+      pctLabel.textContent = n + '%';
+      if (n === target) clearInterval(window._ringInterval);
+    }, 18);
+  }
+}
+
+/* Initial paint on page load — uses real saved state, not hard-coded numbers */
+function initRealData() {
+  renderAllActionCards();
+  renderDashboardStats();
+  renderDailyRing();
+}
+// Run once DOM for these elements exists (script is at end of body, so DOM is ready)
+initRealData();
+
+/* ─────────────────────────────────────────────────
+   RESET MY DATA  –  real, working reset
+───────────────────────────────────────────────── */
+const resetBtn = document.getElementById('resetDataBtn');
+if (resetBtn) {
+  resetBtn.addEventListener('click', () => {
+    if (!confirm('Reset all your Digital Garden progress? This clears your eco score, carbon saved, and logged actions on this device.')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    STATE = loadState();
+    initRealData();
+    showToast('🔄', 'Data Reset', 'Starting fresh — your garden awaits new growth!');
+  });
+}
+
+
+
+/* ─────────────────────────────────────────────────
+   NAV  –  scroll tint + Start Growing
+───────────────────────────────────────────────── */
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').style.background =
+    window.scrollY > 60 ? 'rgba(13,32,24,0.97)' : 'rgba(13,32,24,0.88)';
+});
+
+document.getElementById('navStartBtn').addEventListener('click', () => {
+  document.getElementById('dashboard').scrollIntoView({ behavior: 'smooth' });
+});
+
+/* ─────────────────────────────────────────────────
+   GARDEN HOVER PARTICLES  –  leaves/sparkles drift up
+   from a card the instant the pointer enters it.
+   Skipped on touch devices (no real "hover" there).
+───────────────────────────────────────────────── */
+(function () {
+  const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isFinePointer) return;
+
+  const EMOJIS = ['🍃', '✨', '🌿', '🌱'];
+  const hostSelector = '.act-card, .tip-card, .badge, .dash-card, .cstat, .lb-row';
+
+  function burst(el) {
+    // Don't stack too many bursts if the user re-enters quickly
+    if (el.dataset.fxBusy === '1') return;
+    el.dataset.fxBusy = '1';
+    setTimeout(() => { el.dataset.fxBusy = '0'; }, 350);
+
+    el.classList.add('hover-fx-host');
+    const rect = el.getBoundingClientRect();
+    const count = 3;
+
+    for (let i = 0; i < count; i++) {
+      const leaf = document.createElement('span');
+      leaf.className = 'hover-leaf';
+      leaf.textContent = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+
+      // Spawn at a random point along the top edge of the card
+      const startX = 12 + Math.random() * (rect.width - 24);
+      const startY = rect.height * (0.55 + Math.random() * 0.35);
+      leaf.style.left = startX + 'px';
+      leaf.style.top  = startY + 'px';
+
+      // Randomize drift direction/rotation per-leaf via CSS custom props
+      const driftX = (Math.random() - 0.5) * 40;
+      const rot = (Math.random() - 0.5) * 120;
+      leaf.style.setProperty('--lx', driftX + 'px');
+      leaf.style.setProperty('--lr', rot + 'deg');
+      leaf.style.animationDelay = (i * 0.07) + 's';
+
+      el.appendChild(leaf);
+      setTimeout(() => leaf.remove(), 1300);
+    }
+  }
+
+  document.addEventListener('mouseenter', e => {
+    const host = e.target.closest ? e.target.closest(hostSelector) : null;
+    if (host) burst(host);
+  }, true); // capture phase so it fires even though these elements don't bubble mouseenter
+}());
+
+/* ─────────────────────────────────────────────────
+   CUSTOM CURSOR  –  firefly trail with hover reaction
+   Skips entirely on touch/coarse-pointer devices.
+───────────────────────────────────────────────── */
+(function () {
+  const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isFinePointer) return; // no fake cursor on phones/tablets
+
+  const dot  = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  if (!dot || !ring) return;
+
+  document.body.classList.add('has-custom-cursor');
+
+  let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+  let dotX = mouseX, dotY = mouseY;
+  let ringX = mouseX, ringY = mouseY;
+  let visible = false;
+
+  window.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    if (!visible) { visible = true; dot.style.opacity = '1'; ring.style.opacity = '1'; }
+  });
+  window.addEventListener('mouseleave', () => {
+    dot.style.opacity = '0'; ring.style.opacity = '0'; visible = false;
+  });
+
+  // Smoothly chase the real pointer — dot is snappier, ring lags a touch more
+  function raf() {
+    dotX  += (mouseX - dotX)  * 0.32;
+    dotY  += (mouseY - dotY)  * 0.32;
+    ringX += (mouseX - ringX) * 0.16;
+    ringY += (mouseY - ringY) * 0.16;
+    dot.style.transform  = 'translate(' + dotX  + 'px,' + dotY  + 'px) translate(-50%,-50%)';
+    ring.style.transform = 'translate(' + ringX + 'px,' + ringY + 'px) translate(-50%,-50%)';
+    requestAnimationFrame(raf);
+  }
+  raf();
+
+  // Grow + brighten when hovering anything clickable
+  const hoverSelector = 'a, button, .act-card, .badge, .lb-row, .tip-card, .dash-card, .cstat, [data-modal], input, select, textarea, label';
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest(hoverSelector)) document.body.classList.add('cursor-active');
+  });
+  document.addEventListener('mouseout', e => {
+    if (e.target.closest(hoverSelector) && !e.relatedTarget?.closest?.(hoverSelector)) {
+      document.body.classList.remove('cursor-active');
+    }
+  });
+
+  // Little pulse on click for tactile feedback
+  window.addEventListener('mousedown', () => dot.classList.add('cursor-click'));
+  window.addEventListener('mouseup',   () => dot.classList.remove('cursor-click'));
+}());
+</script>
+</body>
+</html>
